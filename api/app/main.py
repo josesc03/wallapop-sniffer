@@ -9,6 +9,7 @@ from pydantic import BaseModel, EmailStr, Field
 
 from .config import Settings
 from .mailer import Mailer
+from .messages import Lang, text
 from .probe import ItemInfo, ProbeError, probe_item
 from .security import (
     SESSION_COOKIE,
@@ -28,6 +29,7 @@ PROBE_STATUS = {"invalid_url": 422, "not_found": 404, "no_price": 422, "unreadab
 class LinkRequest(BaseModel):
     email: EmailStr
     accept_privacy: bool
+    lang: Lang = "en"
 
 
 class VerifyRequest(BaseModel):
@@ -41,6 +43,7 @@ class ProbeRequest(BaseModel):
 class AlertCreate(BaseModel):
     url: str = Field(max_length=500)
     target_price: float = Field(gt=0, lt=1_000_000)
+    lang: Lang = "en"
 
 
 def alert_out(alert: Alert) -> dict:
@@ -121,9 +124,8 @@ def create_app(
         link = f"{settings.public_base_url}/auth/verify?token={token}"
         await app.state.mailer.send(
             email,
-            "Your Wallapop Sniffer sign-in link",
-            f"Open this link to sign in (valid {settings.login_link_minutes} minutes, one use):\n\n{link}\n\n"
-            "If you did not request it, ignore this email.",
+            text("login_subject", body.lang),
+            text("login_body", body.lang, minutes=settings.login_link_minutes, link=link),
         )
         # Misma respuesta exista o no la cuenta: no se revela quién está registrado
         return {"status": "sent"}
@@ -177,7 +179,8 @@ def create_app(
         item = await run_probe(body.url)
         if await store.find_active_alert(user.id, item.slug):
             raise HTTPException(409, "You already have an alert for this item.")
-        alert = await store.add_alert(user, item.url, item.slug, item.title, body.target_price, item.price)
+        alert = await store.add_alert(user, item.url, item.slug, item.title, body.target_price,
+                                      item.price, body.lang)
         return alert_out(alert)
 
     @app.get("/api/alerts")
@@ -205,7 +208,7 @@ def create_app(
     async def internal_active(store: Storage = Depends(get_storage)):
         return [
             {"id": a.id, "url": a.url, "target_price": a.target_price, "email": a.email,
-             "unsubscribe_url": unsubscribe_link(a.id)}
+             "unsubscribe_url": unsubscribe_link(a.id), "lang": a.lang}
             for a in await store.list_active_alerts()
         ]
 
@@ -217,9 +220,8 @@ def create_app(
             raise HTTPException(404, "Active alert not found.")
         await app.state.mailer.send(
             alert.email,
-            f"[Wallapop Sniffer] Item no longer available: {alert.title}",
-            f"The item \"{alert.title}\" is no longer available on Wallapop, so we stopped watching it.\n"
-            f"{alert.url}\n",
+            text("removed_subject", alert.lang, title=alert.title),
+            text("removed_body", alert.lang, title=alert.title, url=alert.url),
         )
         return {"status": "removed"}
 

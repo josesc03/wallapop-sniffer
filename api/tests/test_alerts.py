@@ -106,3 +106,24 @@ def test_unsubscribe_link_deletes_alert_without_session(env):
     assert env.client.post("/api/unsubscribe", json={"token": token}).status_code == 200
     assert env.storage.alerts == {}
     assert env.client.post("/api/unsubscribe", json={"token": "x" * 30}).status_code == 400
+
+
+def test_emails_use_the_language_of_the_user(env):
+    res = env.client.post("/api/auth/request-link",
+                          json={"email": "es@example.com", "accept_privacy": True, "lang": "es"})
+    assert res.status_code == 202
+    assert "enlace de acceso" in env.mailer.outbox[-1]["subject"]
+
+    sign_in(env, "es@example.com")
+    alert_id = env.client.post("/api/alerts",
+                               json={"url": ITEM_URL, "target_price": 80, "lang": "es"}).json()["id"]
+    env.mailer.outbox.clear()
+    env.client.post(f"/internal/alerts/{alert_id}/removed", headers=INTERNAL)
+    assert "ya no disponible" in env.mailer.outbox[0]["subject"]
+    assert env.client.get("/internal/alerts/active", headers=INTERNAL).json() == []
+
+
+def test_unknown_language_is_rejected(env):
+    res = env.client.post("/api/auth/request-link",
+                          json={"email": "a@example.com", "accept_privacy": True, "lang": "xx"})
+    assert res.status_code == 422

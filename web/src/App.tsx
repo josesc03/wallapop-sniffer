@@ -4,7 +4,8 @@ import { DropdownMenu } from '@/components/dropdown-menu';
 import { Layout } from '@/components/Layout';
 import { Modal } from '@/components/modal';
 import { useToast } from '@/components/toast';
-import { api } from '@/lib/api';
+import { api, errorMessage } from '@/lib/api';
+import { useI18n } from '@/lib/i18n';
 import { navigate, usePath } from '@/lib/navigation';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { LoginPage } from '@/pages/LoginPage';
@@ -17,6 +18,7 @@ type Session = { state: 'loading' } | { state: 'out' } | { state: 'in'; email: s
 export function App() {
   const path = usePath();
   const { toast } = useToast();
+  const { t } = useI18n();
   const [session, setSession] = useState<Session>({ state: 'loading' });
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -39,10 +41,10 @@ export function App() {
       await api.deleteAccount();
       setConfirmDelete(false);
       setSession({ state: 'out' });
-      toast({ variant: 'success', message: 'Your account and all your data were deleted.' });
+      toast({ variant: 'success', message: t('account.deleted') });
       navigate('/');
     } catch (e) {
-      toast({ variant: 'error', message: e instanceof Error ? e.message : 'Could not delete.' });
+      toast({ variant: 'error', message: errorMessage(e, t) });
     }
   }
 
@@ -52,8 +54,8 @@ export function App() {
         align="end"
         trigger={<Button variant="secondary">{session.email}</Button>}
         items={[
-          { label: 'Sign out', onSelect: () => void signOut() },
-          { label: 'Delete my account', destructive: true, onSelect: () => setConfirmDelete(true) },
+          { label: t('account.signOut'), onSelect: () => void signOut() },
+          { label: t('account.delete'), destructive: true, onSelect: () => setConfirmDelete(true) },
         ]}
       />
     ) : undefined;
@@ -71,14 +73,15 @@ export function App() {
       <Modal
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
-        title="Delete your account?"
-        description="This removes your email and all your alerts. It cannot be undone."
+        title={t('account.deleteTitle')}
+        description={t('account.deleteDesc')}
+        closeLabel={t('modal.close')}
         actions={
           <>
             <Button variant="secondary" onClick={() => setConfirmDelete(false)}>
-              Cancel
+              {t('dash.cancel')}
             </Button>
-            <Button onClick={() => void deleteAccount()}>Delete everything</Button>
+            <Button onClick={() => void deleteAccount()}>{t('account.deleteConfirm')}</Button>
           </>
         }
       />

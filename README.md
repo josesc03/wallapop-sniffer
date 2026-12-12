@@ -79,6 +79,7 @@ Stop everything with `docker compose down`.
 
 ### Web and API
 
+- The web is available in Spanish and English (switcher in the header); sign-in and removal emails follow the language chosen.
 - Sign-in uses single-use magic links (no passwords). The session is a signed, HTTP-only cookie.
 - Creating an alert first checks the item on Wallapop from the server (only `wallapop.com` item URLs are accepted) and reports if it does not exist or has no price.
 - `POST /internal/alerts/{id}/removed` (token protected, not exposed by nginx) closes an alert and emails the user when an item disappears.

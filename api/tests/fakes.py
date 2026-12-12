@@ -51,10 +51,10 @@ class InMemoryStorage:
         return next((a for a in self.alerts.values()
                      if a.user_id == user_id and a.slug == slug and a.status == "active"), None)
 
-    async def add_alert(self, user, url, slug, title, target_price, last_price) -> Alert:
+    async def add_alert(self, user, url, slug, title, target_price, last_price, lang="en") -> Alert:
         alert = Alert(id=uuid.uuid4().hex, user_id=user.id, email=user.email, url=url, slug=slug,
                       title=title, target_price=target_price, last_price=last_price,
-                      status="active", created_at=utcnow())
+                      status="active", created_at=utcnow(), lang=lang)
         self.alerts[alert.id] = alert
         return alert
 

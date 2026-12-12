@@ -32,6 +32,7 @@ class Alert:
     last_price: float | None
     status: str  # "active" | "removed"
     created_at: datetime
+    lang: str = "en"
 
 
 class Storage(Protocol):
@@ -47,7 +48,7 @@ class Storage(Protocol):
     async def count_active_alerts(self, user_id: str) -> int: ...
     async def find_active_alert(self, user_id: str, slug: str) -> Alert | None: ...
     async def add_alert(self, user: User, url: str, slug: str, title: str,
-                        target_price: float, last_price: float | None) -> Alert: ...
+                        target_price: float, last_price: float | None, lang: str = "en") -> Alert: ...
     async def list_alerts(self, user_id: str) -> list[Alert]: ...
     async def get_alert(self, alert_id: str) -> Alert | None: ...
     async def delete_alert(self, alert_id: str, user_id: str | None = None) -> bool: ...
@@ -133,6 +134,7 @@ class MongoStorage:
             id=str(doc["_id"]), user_id=doc["user_id"], email=doc["email"], url=doc["url"],
             slug=doc["slug"], title=doc["title"], target_price=doc["target_price"],
             last_price=doc.get("last_price"), status=doc["status"], created_at=doc["created_at"],
+            lang=doc.get("lang", "en"),
         )
 
     async def count_active_alerts(self, user_id: str) -> int:
@@ -142,11 +144,11 @@ class MongoStorage:
         doc = await self._alerts.find_one({"user_id": user_id, "slug": slug, "status": "active"})
         return self._alert(doc) if doc else None
 
-    async def add_alert(self, user, url, slug, title, target_price, last_price) -> Alert:
+    async def add_alert(self, user, url, slug, title, target_price, last_price, lang="en") -> Alert:
         doc = {
             "user_id": user.id, "email": user.email, "url": url, "slug": slug, "title": title,
             "target_price": target_price, "last_price": last_price, "status": "active",
-            "created_at": utcnow(),
+            "created_at": utcnow(), "lang": lang,
         }
         result = await self._alerts.insert_one(doc)
         doc["_id"] = result.inserted_id

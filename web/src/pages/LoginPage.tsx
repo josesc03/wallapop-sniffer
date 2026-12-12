@@ -3,10 +3,12 @@ import { Alert } from '@/components/alert';
 import { Button } from '@/components/button';
 import { Checkbox } from '@/components/checkbox';
 import { TextInput } from '@/components/text-input';
-import { api } from '@/lib/api';
+import { api, errorMessage } from '@/lib/api';
+import { useI18n } from '@/lib/i18n';
 import { navigate } from '@/lib/navigation';
 
 export function LoginPage() {
+  const { t, lang } = useI18n();
   const [email, setEmail] = useState('');
   const [accepted, setAccepted] = useState(false);
   const [pending, setPending] = useState(false);
@@ -18,10 +20,10 @@ export function LoginPage() {
     setError(undefined);
     setPending(true);
     try {
-      await api.requestLink(email, accepted);
+      await api.requestLink(email, accepted, lang);
       setSent(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong.');
+      setError(errorMessage(e, t));
     } finally {
       setPending(false);
     }
@@ -30,21 +32,20 @@ export function LoginPage() {
   return (
     <div className="mx-auto flex max-w-md flex-col gap-8 pt-12">
       <div className="flex flex-col gap-3">
-        <h1 className="text-h2">Know when the price drops</h1>
+        <h1 className="text-h2">{t('login.title')}</h1>
         <p className="font-body text-body text-(--color-text-secondary)">
-          Paste a Wallapop item, set your target price and we email you when it gets there. No
-          password: we send you a sign-in link.
+          {t('login.subtitle')}
         </p>
       </div>
 
       {sent ? (
-        <Alert variant="success" title="Check your inbox">
-          We sent a sign-in link to {email}. It works once and expires in 15 minutes.
+        <Alert variant="success" title={t('login.sentTitle')}>
+          {t('login.sent', { email })}
         </Alert>
       ) : (
         <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
           <TextInput
-            label="Email"
+            label={t('login.email')}
             type="email"
             autoComplete="email"
             required
@@ -54,7 +55,7 @@ export function LoginPage() {
           <Checkbox
             label={
               <span>
-                I accept the{' '}
+                {t('login.accept')}{' '}
                 <a
                   href="/privacy"
                   className="underline"
@@ -63,7 +64,7 @@ export function LoginPage() {
                     navigate('/privacy');
                   }}
                 >
-                  privacy policy
+                  {t('login.acceptLink')}
                 </a>
               </span>
             }
@@ -72,7 +73,7 @@ export function LoginPage() {
           />
           {error && <Alert variant="error">{error}</Alert>}
           <Button type="submit" disabled={pending || !accepted || !email}>
-            {pending ? 'Sending…' : 'Email me a sign-in link'}
+            {pending ? t('login.sending') : t('login.submit')}
           </Button>
         </form>
       )}

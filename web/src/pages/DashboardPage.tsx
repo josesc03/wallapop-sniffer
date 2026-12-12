@@ -6,12 +6,12 @@ import { Drawer } from '@/components/drawer';
 import { Modal } from '@/components/modal';
 import { TextInput } from '@/components/text-input';
 import { useToast } from '@/components/toast';
-import { api, type Alert, type ItemPreview } from '@/lib/api';
-
-const euro = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' });
+import { api, errorMessage, type Alert, type ItemPreview } from '@/lib/api';
+import { useI18n } from '@/lib/i18n';
 
 export function DashboardPage() {
   const { toast } = useToast();
+  const { t, money } = useI18n();
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [loading, setLoading] = useState(true);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -29,9 +29,7 @@ export function DashboardPage() {
         if (active) setAlerts(list);
       })
       .catch((e: unknown) => {
-        if (active) {
-          toast({ variant: 'error', message: e instanceof Error ? e.message : 'Could not load alerts.' });
-        }
+        if (active) toast({ variant: 'error', message: errorMessage(e, t) });
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -39,32 +37,32 @@ export function DashboardPage() {
     return () => {
       active = false;
     };
-  }, [version, toast]);
+  }, [version, toast, t]);
 
   async function confirmDelete() {
     if (!toDelete) return;
     try {
       await api.deleteAlert(toDelete.id);
-      toast({ variant: 'success', message: 'Alert deleted.' });
+      toast({ variant: 'success', message: t('dash.deleted') });
       setToDelete(null);
       reload();
     } catch (e) {
-      toast({ variant: 'error', message: e instanceof Error ? e.message : 'Could not delete.' });
+      toast({ variant: 'error', message: errorMessage(e, t) });
     }
   }
 
   return (
     <div className="flex flex-col gap-8 pt-6">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-h2">Your alerts</h1>
-        <Button onClick={() => setDrawerOpen(true)}>New alert</Button>
+        <h1 className="text-h2">{t('dash.title')}</h1>
+        <Button onClick={() => setDrawerOpen(true)}>{t('dash.new')}</Button>
       </div>
 
       {loading ? (
-        <p className="font-body text-body text-(--color-text-secondary)">Loading…</p>
+        <p className="font-body text-body text-(--color-text-secondary)">{t('dash.loading')}</p>
       ) : alerts.length === 0 ? (
-        <InlineAlert variant="info" title="No alerts yet">
-          Create one with a Wallapop item link and the price you want to pay.
+        <InlineAlert variant="info" title={t('dash.emptyTitle')}>
+          {t('dash.empty')}
         </InlineAlert>
       ) : (
         <ul className="flex flex-col gap-4">
@@ -83,16 +81,17 @@ export function DashboardPage() {
                   {alert.title}
                 </a>
                 <p className="font-body text-body-sm text-(--color-text-secondary)">
-                  Target {euro.format(alert.target_price)}
-                  {alert.last_price != null && ` · last seen ${euro.format(alert.last_price)}`}
+                  {t('dash.target', { price: money(alert.target_price) })}
+                  {alert.last_price != null &&
+                    ` · ${t('dash.lastSeen', { price: money(alert.last_price) })}`}
                 </p>
               </div>
               <div className="flex items-center gap-3">
                 <Badge variant={alert.status === 'active' ? 'primary' : 'secondary'}>
-                  {alert.status === 'active' ? 'Watching' : 'Item removed'}
+                  {alert.status === 'active' ? t('dash.watching') : t('dash.removed')}
                 </Badge>
                 <Button variant="ghost" onClick={() => setToDelete(alert)}>
-                  Delete
+                  {t('dash.delete')}
                 </Button>
               </div>
             </li>
@@ -104,7 +103,7 @@ export function DashboardPage() {
         open={drawerOpen}
         onOpenChange={setDrawerOpen}
         onCreated={() => {
-          toast({ variant: 'success', message: 'Alert created. We will email you.' });
+          toast({ variant: 'success', message: t('dash.created') });
           setDrawerOpen(false);
           reload();
         }}
@@ -113,14 +112,15 @@ export function DashboardPage() {
       <Modal
         open={toDelete != null}
         onOpenChange={(open) => !open && setToDelete(null)}
-        title="Delete this alert?"
+        title={t('dash.deleteTitle')}
         description={toDelete?.title}
+        closeLabel={t('modal.close')}
         actions={
           <>
             <Button variant="secondary" onClick={() => setToDelete(null)}>
-              Cancel
+              {t('dash.cancel')}
             </Button>
-            <Button onClick={confirmDelete}>Delete</Button>
+            <Button onClick={confirmDelete}>{t('dash.delete')}</Button>
           </>
         }
       />
@@ -136,6 +136,7 @@ interface NewAlertDrawerProps {
 
 /** Paso 1: se comprueba el artículo en el servidor. Paso 2: se fija el precio objetivo. */
 function NewAlertDrawer({ open, onOpenChange, onCreated }: NewAlertDrawerProps) {
+  const { t, lang, money } = useI18n();
   const [url, setUrl] = useState('');
   const [item, setItem] = useState<ItemPreview | null>(null);
   const [target, setTarget] = useState('');
@@ -162,7 +163,7 @@ function NewAlertDrawer({ open, onOpenChange, onCreated }: NewAlertDrawerProps) 
       setTarget(String(Math.max(1, Math.floor(preview.price * 0.9))));
     } catch (e) {
       setItem(null);
-      setError(e instanceof Error ? e.message : 'Could not check the item.');
+      setError(errorMessage(e, t));
     } finally {
       setPending(false);
     }
@@ -174,11 +175,11 @@ function NewAlertDrawer({ open, onOpenChange, onCreated }: NewAlertDrawerProps) 
     setPending(true);
     setError(undefined);
     try {
-      await api.createAlert(item.url, Number(target));
+      await api.createAlert(item.url, Number(target), lang);
       reset(false);
       onCreated();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not create the alert.');
+      setError(errorMessage(e, t));
     } finally {
       setPending(false);
     }
@@ -188,13 +189,14 @@ function NewAlertDrawer({ open, onOpenChange, onCreated }: NewAlertDrawerProps) 
     <Drawer
       open={open}
       onOpenChange={reset}
-      title="New alert"
-      description="Paste the link of a Wallapop item."
+      title={t('drawer.title')}
+      description={t('drawer.desc')}
+      closeLabel={t('drawer.close')}
     >
       <div className="flex flex-col gap-6 px-6 pb-8">
         <form onSubmit={check} className="flex flex-col gap-4" noValidate>
           <TextInput
-            label="Item link"
+            label={t('drawer.link')}
             type="url"
             placeholder="https://wallapop.com/item/…"
             value={url}
@@ -205,7 +207,7 @@ function NewAlertDrawer({ open, onOpenChange, onCreated }: NewAlertDrawerProps) 
           />
           {!item && (
             <Button type="submit" disabled={pending || !url}>
-              {pending ? 'Checking…' : 'Check item'}
+              {pending ? t('drawer.checking') : t('drawer.check')}
             </Button>
           )}
         </form>
@@ -213,20 +215,20 @@ function NewAlertDrawer({ open, onOpenChange, onCreated }: NewAlertDrawerProps) 
         {item && (
           <form onSubmit={create} className="flex flex-col gap-4">
             <InlineAlert variant="success" title={item.title}>
-              Current price: {euro.format(item.price)}
+              {t('drawer.current', { price: money(item.price) })}
             </InlineAlert>
             <TextInput
-              label="Target price (EUR)"
+              label={t('drawer.target')}
               type="number"
               inputMode="decimal"
               min="1"
               step="0.01"
-              hint="We email you when the price drops to this value or lower."
+              hint={t('drawer.hint')}
               value={target}
               onChange={(e) => setTarget(e.target.value)}
             />
             <Button type="submit" disabled={pending || !(Number(target) > 0)}>
-              {pending ? 'Creating…' : 'Create alert'}
+              {pending ? t('drawer.creating') : t('drawer.create')}
             </Button>
           </form>
         )}
