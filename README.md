@@ -123,7 +123,7 @@ Web: `cd web && npm ci && npm run typecheck && npm run lint && npm run build`.
 
 ## Known limitations and roadmap
 
-- The end-to-end pipeline was verified against a simulated Wallapop (price changes and 404s). It has not been verified against a live Wallapop item page: Wallapop may change its page layout or block automated requests.
+- The full pipeline was verified against a simulated Wallapop (price drops and 404s), and the item check and NiFi scraping were verified once against a live Wallapop item (December 2026). Wallapop may change its page layout or block automated requests at any time.
 - An item that is sold but still online (no price in the page) produces a malformed message that Flink discards; the alert stays open.
 - Flink state uses the default in-memory backend with no savepoint on restart, so it is lost if the cluster is recreated. Next step: RocksDB with a persistent checkpoint directory.
 - The API rate limiter is in memory (single instance).
