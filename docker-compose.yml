@@ -107,11 +107,24 @@ services:
     environment:
       SINGLE_USER_CREDENTIALS_USERNAME: ${NIFI_USERNAME:?Copy .env.example to .env first}
       SINGLE_USER_CREDENTIALS_PASSWORD: ${NIFI_PASSWORD:?Copy .env.example to .env first}
-    volumes:
-      # El flow de NiFi lee los productos desde este directorio
-      - ./config.json:/opt/sniffer-config/config.json:ro
+      # Sin esto NiFi rechaza las peticiones cuyo Host no es el suyo (p. ej. nifi:8443 desde nifi-setup)
+      NIFI_WEB_PROXY_HOST: localhost:8443,nifi:8443
 
-  # Consume las alertas de Kafka y las envía por email (o solo las imprime si no hay credenciales)
+  # Crea y arranca el flow de NiFi por su API REST y termina (ver nifi/setup_flow.py)
+  nifi-setup:
+    build:
+      context: ./nifi
+    depends_on:
+      - nifi
+      - api
+    restart: "no"
+    environment:
+      NIFI_USERNAME: ${NIFI_USERNAME:?Copy .env.example to .env first}
+      NIFI_PASSWORD: ${NIFI_PASSWORD:?Copy .env.example to .env first}
+      SNIFFER_INTERNAL_TOKEN: ${SNIFFER_INTERNAL_TOKEN:?Copy .env.example to .env first}
+      POLL_PERIOD: ${POLL_PERIOD:-1 min}
+
+  # Consume las alertas de Kafka y las envía por email al usuario que creó cada alerta
   email-alerts:
     build:
       context: .
@@ -122,9 +135,12 @@ services:
     restart: unless-stopped
     environment:
       KAFKA_BROKER: kafka:29092
-      EMAIL_RECIPIENT: ${EMAIL_RECIPIENT:-}
-      EMAIL_SENDER: ${EMAIL_SENDER:-}
-      EMAIL_APP_PASSWORD: ${EMAIL_APP_PASSWORD:-}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+      MAIL_FROM: ${MAIL_FROM:-Wallapop Sniffer <noreply@sniffer.local>}
 
   # ── Web y API para usuarios ───────────────────────────────────────
 

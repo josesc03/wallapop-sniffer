@@ -9,35 +9,53 @@ from kafka import KafkaConsumer
 # Configuración leída del entorno (ver .env.example); nunca se escriben credenciales en el código
 KAFKA_BROKER = os.environ.get("KAFKA_BROKER", "localhost:9092")
 ALERTS_TOPIC = os.environ.get("ALERTS_TOPIC", "wallapop_alerts")
-RECIPIENT = os.environ.get("EMAIL_RECIPIENT", "")
-SENDER = os.environ.get("EMAIL_SENDER", "")
-APP_PASSWORD = os.environ.get("EMAIL_APP_PASSWORD", "")
+SMTP_HOST = os.environ.get("SMTP_HOST", "mailpit")
+SMTP_PORT = int(os.environ.get("SMTP_PORT", "1025"))
+SMTP_USER = os.environ.get("SMTP_USER", "")
+SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD", "")
+SMTP_STARTTLS = os.environ.get("SMTP_STARTTLS", "false").lower() == "true"
+MAIL_FROM = os.environ.get("MAIL_FROM", "Wallapop Sniffer <noreply@sniffer.local>")
 
-# Si faltan los datos de correo, el servicio sigue funcionando y solo imprime las alertas
-EMAIL_ENABLED = bool(RECIPIENT and SENDER and APP_PASSWORD)
+TEXTS = {
+    "en": {
+        "subject": "[Wallapop Sniffer] {title} at {price} EUR",
+        "body": "Target price reached!\n\nItem:           {title}\nCurrent price:  {price} EUR\n"
+                "Target price:   {target} EUR\nSavings:        {savings} EUR\nLink:           {url}\n",
+        "footer": "\nStop watching this item: {unsubscribe}\n",
+    },
+    "es": {
+        "subject": "[Wallapop Sniffer] {title} a {price} EUR",
+        "body": "¡Precio objetivo alcanzado!\n\nArtículo:       {title}\nPrecio actual:  {price} EUR\n"
+                "Precio objetivo: {target} EUR\nAhorro:         {savings} EUR\nEnlace:         {url}\n",
+        "footer": "\nDejar de vigilar este artículo: {unsubscribe}\n",
+    },
+}
 
 
-def format_body(alert: dict) -> str:
-    return (
-        "Target price reached!\n\n"
-        f"Item:           {alert['title']}\n"
-        f"Current price:  {alert['current_price']} EUR\n"
-        f"Target price:   {alert['target_price']} EUR\n"
-        f"Savings:        {alert['savings']} EUR\n"
-        f"Link:           {alert['url']}\n"
-    )
+def render(alert: dict) -> tuple[str, str]:
+    """Devuelve (asunto, cuerpo) en el idioma de la alerta."""
+    texts = TEXTS.get(alert.get("lang", "en"), TEXTS["en"])
+    values = {
+        "title": alert["title"], "price": alert["current_price"], "target": alert["target_price"],
+        "savings": alert["savings"], "url": alert["url"], "unsubscribe": alert.get("unsubscribe_url", ""),
+    }
+    body = texts["body"].format(**values)
+    if values["unsubscribe"]:
+        body += texts["footer"].format(**values)
+    return texts["subject"].format(**values), body
 
 
-def send_email(alert: dict) -> None:
-    message = MIMEText(format_body(alert))
-    message["Subject"] = f"[Wallapop Sniffer] {alert['title']} at {alert['current_price']} EUR"
-    message["From"] = SENDER
-    message["To"] = RECIPIENT
+def send_email(recipient: str, subject: str, body: str) -> None:
+    message = MIMEText(body)
+    message["Subject"] = subject
+    message["From"] = MAIL_FROM
+    message["To"] = recipient
 
-    with smtplib.SMTP("smtp.gmail.com", 587, timeout=10) as smtp:
-        smtp.ehlo()
-        smtp.starttls()
-        smtp.login(SENDER, APP_PASSWORD)
+    with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=10) as smtp:
+        if SMTP_STARTTLS:
+            smtp.starttls()
+        if SMTP_USER:
+            smtp.login(SMTP_USER, SMTP_PASSWORD)
         smtp.send_message(message)
 
 
@@ -49,18 +67,14 @@ def main() -> None:
         auto_offset_reset="latest",
         group_id="email-alerts-group",
     )
-
-    mode = f"emailing {RECIPIENT}" if EMAIL_ENABLED else "email disabled, console only"
-    print(f"Listening on {ALERTS_TOPIC} ({mode})", flush=True)
+    print(f"Listening on {ALERTS_TOPIC}, sending through {SMTP_HOST}:{SMTP_PORT}", flush=True)
 
     for record in consumer:
         alert = record.value
-        print(format_body(alert), flush=True)
-
-        if not EMAIL_ENABLED:
-            continue
+        subject, body = render(alert)
+        # El destinatario viaja en la propia alerta: es el usuario que creó la alerta en la web
         try:
-            send_email(alert)
+            send_email(alert["email"], subject, body)
             print(f"[EMAIL SENT] {alert['title']}", flush=True)
         except (smtplib.SMTPException, TimeoutError, OSError) as e:
             # Un fallo de red no debe tumbar el consumidor

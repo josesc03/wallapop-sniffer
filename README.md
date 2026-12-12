@@ -1,30 +1,36 @@
 # Wallapop Sniffer
 
-Real-time price monitoring pipeline for [Wallapop](https://wallapop.com). It watches an item and raises an alert (console and, optionally, email) when its price drops to your target price.
+Real-time price monitoring for [Wallapop](https://wallapop.com). Users sign in on a small web app, add the Wallapop items they want to watch with a target price, and get an email when the price drops to that target (or when the item disappears). Everything is processed by a streaming pipeline: NiFi, Kafka and Flink.
 
-> **Educational project.** Scraping Wallapop may go against its Terms of Service. This repository exists to demonstrate a streaming architecture (NiFi + Kafka + Flink). Use it at your own risk, with a low request rate and only on your own machine. Do not use it to scrape at scale or to resell data.
+> **Educational project.** Scraping Wallapop may go against its Terms of Service. This repository exists to demonstrate a streaming architecture (NiFi + Kafka + Flink). Use it at your own risk, with a low request rate and only on your own machine. Do not use it to scrape at scale or to resell data. It is not affiliated with Wallapop.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    CFG[config.json<br/>items + target price] --> NIFI
-    WP[(Wallapop<br/>item page)] --> NIFI
-    NIFI[Apache NiFi<br/>scraping + preprocessing] -->|wallapop_prices| K[(Apache Kafka)]
-    K -->|wallapop_prices| FLINK[PyFlink job<br/>last price per item<br/>+ target price check]
+    USER([User]) --> WEB[web<br/>React + nginx]
+    WEB -->|/api| API[api<br/>FastAPI]
+    API <--> MONGO[(MongoDB<br/>users + alerts)]
+    API -->|sign-in links, removal notices| MAIL[(SMTP<br/>Mailpit in dev)]
+
+    NIFI[Apache NiFi<br/>poll + scrape] -->|GET /internal/alerts/active| API
+    WP[(Wallapop<br/>item pages)] --> NIFI
+    NIFI -->|404: POST /internal/alerts/id/removed| API
+    NIFI -->|wallapop_prices| K[(Apache Kafka)]
+    K --> FLINK[PyFlink job<br/>keyed state: last price per alert]
     FLINK -->|wallapop_alerts| K
-    K -->|wallapop_alerts| MAIL[email-alerts<br/>Python consumer]
-    MAIL --> GM[Gmail SMTP]
+    K --> ALERTS[email-alerts<br/>consumer]
+    ALERTS --> MAIL
 ```
 
 | Component | Role |
 |---|---|
-| **Apache NiFi** | Reads `config.json`, polls the item page every minute, extracts the JSON embedded in the page (`__NEXT_DATA__`) and publishes a normalized message to Kafka. |
-| **Apache Kafka** | Event bus. Topics: `wallapop_prices` (prices) and `wallapop_alerts` (alerts). |
-| **PyFlink** | Keeps the last seen price per item in keyed state and emits an alert when `price <= target` **and** the price dropped since the previous reading. |
-| **api** (FastAPI + MongoDB) | Users, magic-link sign-in and alerts. Checks that an item exists before saving an alert, and exposes `/internal` endpoints for NiFi. |
-| **web** (React + Vite + Tailwind) | Sign-in, alert dashboard and privacy policy, built with the reusable components of the author's design system. |
-| **email-alerts** | Small Python consumer that reads alerts and sends them by Gmail. Without credentials it only prints them. |
+| **web** (React 19, Vite, Tailwind 4) | Sign-in, alert dashboard, privacy policy. Spanish and English. Built on the author's reusable design-system components. |
+| **api** (FastAPI + MongoDB) | Magic-link sign-in, alerts, item check on creation, `/internal` endpoints for NiFi. |
+| **Apache NiFi** | Every minute reads the active alerts from the API, fetches each item page, extracts the JSON embedded in it (`__NEXT_DATA__`) and publishes a price message to Kafka. On a 404 it tells the API the item is gone. The flow is created automatically by [nifi/setup_flow.py](nifi/setup_flow.py). |
+| **Apache Kafka** | Event bus. Topics: `wallapop_prices` and `wallapop_alerts`. |
+| **PyFlink** | Keeps the last price per alert in keyed state (`ValueState`, checkpoints every 10 s) and emits an alert when `price <= target` **and** the price dropped since the previous reading. Malformed messages are discarded with a warning. |
+| **email-alerts** | Kafka consumer that emails each alert to the user who created it, in their language, with an unsubscribe link. |
 
 The Flink image is built from [flink.Dockerfile](flink.Dockerfile), which adds the Kafka connector JARs and PyFlink.
 
@@ -35,97 +41,93 @@ The Flink image is built from [flink.Dockerfile](flink.Dockerfile), which adds t
 
 ## Run it
 
-1. Create your environment file:
+1. Create your environment file and fill in the values (see the comments inside):
 
    ```bash
    cp .env.example .env
    ```
 
-   Edit `.env`: set a NiFi password (12 characters minimum). The email variables are optional.
-
-2. Set the item to watch in [config.json](config.json) (item URL and target price in EUR).
-
-3. Start everything:
+2. Start everything:
 
    ```bash
    docker compose up -d --build
    ```
 
-   This starts Zookeeper, Kafka, creates both topics, starts the Flink cluster, submits the PyFlink job, starts NiFi and the alerts consumer. The first build downloads several GB of images.
+   This starts Zookeeper, Kafka (and creates the topics), the Flink cluster (and submits the job), MongoDB, the API, the web app, Mailpit, NiFi, and a one-shot `nifi-setup` container that creates and starts the NiFi flow. The first build downloads several GB of images.
 
-4. Import the NiFi flow (one-time, manual step):
-   1. Open <https://localhost:8443/nifi> (accept the self-signed certificate) and sign in with the credentials from `.env`.
-   2. Drag a **Process Group** onto the canvas and use the **Import from file** icon to select [main.json](main.json).
-   3. Enter the group and start all processors.
+3. Open the web app at <http://localhost:8080>, sign in with your email, and add an alert. In development no real email is sent: sign-in links and alerts are captured by Mailpit at <http://localhost:8025>.
 
-5. Check that it works:
+Other useful URLs: Flink UI <http://localhost:8081>, NiFi <https://localhost:8443/nifi> (credentials from `.env`).
 
-   ```bash
-   # Prices published by NiFi
-   docker compose exec kafka kafka-console-consumer --bootstrap-server kafka:29092 --topic wallapop_prices --from-beginning
+Check each stage:
 
-   # Alerts produced by Flink
-   docker compose exec kafka kafka-console-consumer --bootstrap-server kafka:29092 --topic wallapop_alerts --from-beginning
+```bash
+docker compose exec kafka kafka-console-consumer --bootstrap-server kafka:29092 --topic wallapop_prices --from-beginning
+docker compose exec kafka kafka-console-consumer --bootstrap-server kafka:29092 --topic wallapop_alerts --from-beginning
+docker compose logs -f email-alerts
+```
 
-   # Alerts consumer output
-   docker compose logs -f email-alerts
-   ```
+Stop everything with `docker compose down` (add `-v` to also delete the database).
 
-   The Flink UI is at <http://localhost:8081>.
+### Real emails
 
-6. Open the web app at <http://localhost:8080>. Sign-in emails are captured by Mailpit at <http://localhost:8025> (no real email is sent in development).
+Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_STARTTLS`, `SMTP_USER`, `SMTP_PASSWORD` and `MAIL_FROM` in `.env`. For Gmail use `smtp.gmail.com`, port `587`, STARTTLS `true` and an **App Password** (Google Account > Security > App passwords), never your normal password. `.env` is git-ignored: never commit it. Also set `PUBLIC_BASE_URL` to the public address of the web app (it is used in email links) and `COOKIE_SECURE=true` when serving over HTTPS.
 
-Stop everything with `docker compose down`.
+## How it works
 
-### Web and API
-
-- The web is available in Spanish and English (switcher in the header); sign-in and removal emails follow the language chosen.
-- Sign-in uses single-use magic links (no passwords). The session is a signed, HTTP-only cookie.
-- Creating an alert first checks the item on Wallapop from the server (only `wallapop.com` item URLs are accepted) and reports if it does not exist or has no price.
-- `POST /internal/alerts/{id}/removed` (token protected, not exposed by nginx) closes an alert and emails the user when an item disappears.
-- Account deletion removes the user and all their alerts; every alert email is meant to carry an unsubscribe link.
-- API tests: `docker run --rm -v "$PWD/api:/srv" -w /srv python:3.12-slim sh -c "pip install -q -r requirements-dev.txt && pytest -q"`.
-- To send real emails, set the `SMTP_*` and `MAIL_FROM` variables in `.env` (see `.env.example`).
-
-### Email alerts
-
-Set `EMAIL_SENDER`, `EMAIL_RECIPIENT` and `EMAIL_APP_PASSWORD` in `.env`. The password must be a Gmail **App Password** (Google Account > Security > App passwords), not your normal password. `.env` is git-ignored; never commit it.
+- **Sign-in** uses single-use magic links (no passwords). The link opens a page with a confirm button, so email link scanners cannot burn the token. The session is a signed, HTTP-only cookie.
+- **Creating an alert** first checks the item on Wallapop from the server. Only `https://wallapop.com/item/...` URLs are accepted (redirects are re-validated), and it reports if the item does not exist or has no price. Requests are rate limited per IP.
+- **Alerts are processed per alert**, not per item, so two users with different targets for the same item are independent.
+- **Removed items:** when NiFi gets a 404/410 it calls `POST /internal/alerts/{id}/removed`. The alert leaves the queue and the user gets an email.
+- **Privacy:** the user can delete an alert, use the unsubscribe link in any email, or delete the account (all data). The `/internal` endpoints need a shared token and are not exposed by nginx.
 
 ## Message formats
 
 Price message (NiFi to `wallapop_prices`):
 
 ```json
-{"id":"item-slug-123","title":"Item title","price":1499,"city":"Madrid","url":"https://...","target_price":1500,"timestamp":"..."}
+{"alert_id":"6b1d...","title":"Item title","price":100.0,"city":"Valencia","url":"https://wallapop.com/item/...","target_price":90,"email":"user@example.com","lang":"es","unsubscribe_url":"http://localhost:8080/unsubscribe?token=...","timestamp":"2026-12-12T21:24:31Z"}
 ```
 
 Alert (Flink to `wallapop_alerts`):
 
 ```json
-{"type":"TARGET_PRICE_REACHED","id":"item-slug-123","title":"Item title","current_price":1495.0,"target_price":1500.0,"last_price":1499.0,"savings":4.0,"url":"https://...","timestamp":"..."}
+{"type":"TARGET_PRICE_REACHED","alert_id":"6b1d...","email":"user@example.com","lang":"es","unsubscribe_url":"...","title":"Item title","current_price":85.0,"target_price":90.0,"last_price":100.0,"savings":15.0,"url":"https://wallapop.com/item/...","timestamp":"..."}
 ```
+
+## Tests
+
+API tests (31, use an in-memory storage and a fake Wallapop):
+
+```bash
+docker run --rm -v "$PWD/api:/srv" -w /srv python:3.12-slim sh -c "pip install -q -r requirements-dev.txt && pytest -q"
+```
+
+Web: `cd web && npm ci && npm run typecheck && npm run lint && npm run build`.
 
 ## Project layout
 
 ```
 .
 ├── docker-compose.yml     # Whole stack
-├── flink.Dockerfile       # Flink image with Kafka connector JARs and PyFlink
-├── alerts.Dockerfile      # Image for the email alerts consumer
+├── api/                   # FastAPI service (app/ and tests/)
+├── web/                   # React web app (src/components come from the author's design system)
+├── nifi/                  # Script that creates the NiFi flow through its REST API
 ├── flink-job/
 │   └── sniffer_job.py     # PyFlink job (price drop detection)
-├── email_alerts.py        # Kafka consumer that sends alerts by email
-├── main.json              # NiFi flow export
-├── config.json            # Items to watch
+├── flink.Dockerfile       # Flink image with Kafka connector JARs and PyFlink
+├── email_alerts.py        # Kafka consumer that emails alerts
+├── alerts.Dockerfile
 └── .env.example           # Environment variables template
 ```
 
 ## Known limitations and roadmap
 
-- NiFi and the email-alerts service are not yet connected to the web app: NiFi still reads `config.json` (first item only) and alerts go to one fixed recipient. Next step: NiFi reads `/internal/alerts/active`, includes the recipient and unsubscribe link in each message, and calls `/internal/alerts/{id}/removed` on a 404.
-- The last price per item lives in Flink keyed state (`ValueState`) with checkpoints every 10 s, but the state backend is the default in-memory one and there is no savepoint on restart, so state is lost if the cluster is recreated. Next step: RocksDB backend with a persistent checkpoint directory.
-- The NiFi flow must be imported by hand (step 4).
-- Not yet verified against a live Wallapop item page (the parsing is covered by tests with sample HTML).
+- The end-to-end pipeline was verified against a simulated Wallapop (price changes and 404s). It has not been verified against a live Wallapop item page: Wallapop may change its page layout or block automated requests.
+- An item that is sold but still online (no price in the page) produces a malformed message that Flink discards; the alert stays open.
+- Flink state uses the default in-memory backend with no savepoint on restart, so it is lost if the cluster is recreated. Next step: RocksDB with a persistent checkpoint directory.
+- The API rate limiter is in memory (single instance).
+- The privacy policy is a practical template, not legal advice. Have it reviewed before opening the service to the public.
 
 ## License
 

@@ -18,13 +18,15 @@ logger = logging.getLogger("sniffer_job")
 
 
 def parse_message(raw):
-    """Devuelve (id, mensaje_original) o None si el mensaje no es válido."""
+    """Devuelve (alert_id, mensaje_original) o None si el mensaje no es válido."""
     try:
         item = json.loads(raw)
         # Se valida aquí para descartar mensajes mal formados antes del estado
         float(item["price"])
         float(item["target_price"])
-        return item["id"], raw
+        # El estado es por alerta (no por artículo): cada usuario tiene su propio precio objetivo
+        item["email"]
+        return item["alert_id"], raw
     except (ValueError, KeyError, TypeError) as e:
         logger.warning("Discarding malformed message (%s): %s", e.__class__.__name__, raw)
         return None
@@ -54,7 +56,10 @@ class PriceDropDetector(KeyedProcessFunction):
         if current_price <= target_price and current_price < last_price:
             yield json.dumps({
                 "type": "TARGET_PRICE_REACHED",
-                "id": item["id"],
+                "alert_id": item["alert_id"],
+                "email": item["email"],
+                "lang": item.get("lang", "en"),
+                "unsubscribe_url": item.get("unsubscribe_url", ""),
                 "title": item["title"],
                 "current_price": current_price,
                 "target_price": target_price,
