@@ -1,0 +1,76 @@
+/*
+ * Capa 1 — Primitivos (docs/spec.md §4, §5).
+ * Valores crudos con nombres de marca, iguales que en Figma (colección Color Swatch, 2:2).
+ * Los componentes NUNCA usan estas variables directamente: pasan por semantic.css.
+ * No están en @theme, así que Tailwind no genera utilidades para ellos.
+ */
+:root {
+  /* Brand (turquesa) */
+  --color-brand: #0bb5a1;
+  --color-brand-accent: #009786;
+  --color-brand-surface: #d3e6e0;
+  --color-brand-white: #e8f0ed;
+  --color-brand-gray: #5b625e;
+  /* Tonos de interacción: están en los componentes de Figma pero aún no en Color Swatch */
+  --color-brand-dark: #07a694; /* Primary Button hover */
+  --color-brand-surface-dark: #caddd7; /* Secondary Button hover */
+  --color-brand-surface-darker: #c2d3ce; /* Secondary Button pressed */
+
+  /* Cool */
+  --color-ink-navy: #202b45;
+  --color-cool-gray: #737e91;
+  --color-cool-accent: #5879b5;
+  /* Cool Surface y Cool White: reservados, sin valor ni uso hasta que tengan rol (spec §4.1) */
+
+  /* Neutros absolutos */
+  --color-white: #ffffff;
+
+  /*
+   * Excepciones de marca de terceros: solo en botones que llevan a ese
+   * servicio. Colores oficiales de cada marca, fuera de la paleta propia.
+   */
+  --color-github: #1f2328;
+  --color-github-hover: #32383f;
+  --color-github-pressed: #424a53;
+  --color-linkedin: #0a66c2;
+  --color-linkedin-hover: #004182;
+  --color-linkedin-pressed: #00326b;
+
+  /* Estados */
+  --color-error-fg: #b42318;
+  --color-error-bg: #fee4e2;
+  --color-success-fg: #067647;
+  --color-success-bg: #ecfdf3;
+  --color-warning-fg: #8a4b08;
+  --color-warning-bg: #fff1d6;
+  --color-info-fg: #365f9d;
+  --color-info-bg: #eef4ff;
+
+  /* Tamaños de fuente (spec §6.2), confirmados con los estilos de texto de Figma */
+  --font-size-12: 0.75rem;
+  --font-size-14: 0.875rem;
+  --font-size-16: 1rem;
+  --font-size-18: 1.125rem;
+  --font-size-22: 1.375rem;
+  --font-size-28: 1.75rem;
+  --font-size-36: 2.25rem;
+  --font-size-40: 2.5rem;
+  --font-size-48: 3rem;
+  --font-size-64: 4rem;
+
+  /* Interlineado */
+  --line-height-none: 1;
+  --line-height-tight: 1.1;
+  --line-height-snug: 1.3;
+  --line-height-normal: 1.4;
+  --line-height-relaxed: 1.5;
+
+  /* Espaciado de letras: Figma −1% → -0.01em */
+  --letter-spacing-tight: -0.01em;
+  --letter-spacing-normal: 0;
+
+  /* Pesos: se definen en theme.css (son a la vez token y utilidad font-*) */
+
+  /* Color de sombra: Ink Navy al 20 % (spec §5.4) */
+  --color-shadow: color-mix(in srgb, var(--color-ink-navy) 20%, transparent);
+}

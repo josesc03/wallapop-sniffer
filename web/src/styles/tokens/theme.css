@@ -1,0 +1,136 @@
+/*
+ * Mapeo de tokens → utilidades de Tailwind v4 (spec §5.1: Tailwind no define valores propios).
+ *
+ * Los colores usan namespaces por propiedad, así cada token solo existe donde tiene sentido:
+ *   --text-color-*        → text-primary, text-muted…   (solo color de texto)
+ *   --background-color-* → bg-page, bg-subtle…         (solo fondo)
+ *   --border-color-*     → border-focus…
+ *   --outline-color-*    → outline-focus
+ * La paleta por defecto de Tailwind se elimina: bg-red-500 y similares no existen.
+ */
+@theme {
+  /* Resets primero: un reset después de un token lo borraría (--text-* incluye --text-color-*) */
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --breakpoint-*: initial;
+  --container-*: initial;
+
+  /* Texto */
+  --text-color-primary: var(--color-text-primary);
+  --text-color-secondary: var(--color-text-secondary);
+  --text-color-muted: var(--color-text-muted);
+  --text-color-link: var(--color-text-link);
+  --text-color-inverse: var(--color-text-inverse);
+  --text-color-error: var(--color-text-error);
+  --text-color-success: var(--color-text-success);
+  --text-color-warning: var(--color-text-warning);
+  --text-color-info: var(--color-text-info);
+
+  /* Fondos */
+  --background-color-page: var(--color-surface-page);
+  --background-color-subtle: var(--color-surface-subtle);
+  --background-color-inverse: var(--color-surface-inverse);
+  --background-color-error: var(--color-surface-error);
+  --background-color-success: var(--color-surface-success);
+  --background-color-warning: var(--color-surface-warning);
+  --background-color-info: var(--color-surface-info);
+  --background-color-action-primary: var(--color-action-primary);
+
+  /* Bordes y contornos */
+  --border-color-focus: var(--color-border-focus);
+  --border-color-error: var(--color-border-error);
+  --outline-color-focus: var(--color-border-focus);
+
+  /* Familias (spec §6.1) */
+  --font-display: 'Space Grotesk Variable', 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+  /* Pesos */
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /*
+   * Estilos de texto (spec §6.2). Cada utilidad text-* fija tamaño, interlineado,
+   * espaciado de letras y peso. La familia va aparte: font-display / font-body.
+   * Tamaños y pesos confirmados con los estilos de texto de Figma (2026-11-22). Interlineado 1.1
+   * y tracking -1 % en Display y Headings se toman de H4; pendiente de confirmar en Figma.
+   */
+  --text-display-lg: var(--font-size-64);
+  --text-display-lg--line-height: var(--line-height-tight);
+  --text-display-lg--letter-spacing: var(--letter-spacing-tight);
+  --text-display-lg--font-weight: var(--font-weight-bold);
+  --text-display-sm: var(--font-size-40);
+  --text-display-sm--line-height: var(--line-height-tight);
+  --text-display-sm--letter-spacing: var(--letter-spacing-tight);
+  --text-display-sm--font-weight: var(--font-weight-medium);
+  --text-h1: var(--font-size-48);
+  --text-h1--line-height: var(--line-height-tight);
+  --text-h1--letter-spacing: var(--letter-spacing-tight);
+  --text-h1--font-weight: var(--font-weight-bold);
+  --text-h2: var(--font-size-36);
+  --text-h2--line-height: var(--line-height-tight);
+  --text-h2--letter-spacing: var(--letter-spacing-tight);
+  --text-h2--font-weight: var(--font-weight-semibold);
+  --text-h3: var(--font-size-28);
+  --text-h3--line-height: var(--line-height-tight);
+  --text-h3--letter-spacing: var(--letter-spacing-tight);
+  --text-h3--font-weight: var(--font-weight-semibold);
+  --text-h4: var(--font-size-22);
+  --text-h4--line-height: var(--line-height-tight);
+  --text-h4--letter-spacing: var(--letter-spacing-tight);
+  --text-h4--font-weight: var(--font-weight-medium);
+  --text-body-lg: var(--font-size-18);
+  --text-body-lg--line-height: var(--line-height-relaxed);
+  --text-body-lg--letter-spacing: var(--letter-spacing-normal);
+  --text-body-lg--font-weight: var(--font-weight-regular);
+  --text-body: var(--font-size-16);
+  --text-body--line-height: var(--line-height-relaxed);
+  --text-body--letter-spacing: var(--letter-spacing-normal);
+  --text-body--font-weight: var(--font-weight-regular);
+  --text-body-sm: var(--font-size-14);
+  --text-body-sm--line-height: var(--line-height-normal);
+  --text-body-sm--letter-spacing: var(--letter-spacing-tight);
+  --text-body-sm--font-weight: var(--font-weight-regular);
+  --text-caption: var(--font-size-12);
+  --text-caption--line-height: var(--line-height-snug);
+  --text-caption--letter-spacing: var(--letter-spacing-tight);
+  --text-caption--font-weight: var(--font-weight-regular);
+  --text-button: var(--font-size-14);
+  --text-button--line-height: var(--line-height-none);
+  --text-button--letter-spacing: var(--letter-spacing-normal);
+  --text-button--font-weight: var(--font-weight-semibold);
+  --text-data-sm: var(--font-size-12);
+  --text-data-sm--line-height: var(--line-height-snug);
+  --text-data-sm--letter-spacing: var(--letter-spacing-tight);
+  --text-data-sm--font-weight: var(--font-weight-bold);
+
+  /* Espaciado: escala de 4px (spec §6.3) = valor por defecto de Tailwind, p-1 = 0.25rem */
+  --spacing: 0.25rem;
+
+  /* Radios (spec §5.4) */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-full: 9999px;
+
+  /* Sombras (spec §5.4): Ink Navy 20 %, offset 4px, solo cambia el blur */
+  --shadow-sm: 0 0.25rem 0.25rem var(--color-shadow);
+  --shadow-md: 0 0.25rem 0.75rem var(--color-shadow);
+  --shadow-lg: 0 0.25rem 1rem var(--color-shadow);
+
+  /* Breakpoints (spec §6.4): mobile-first, en em */
+  --breakpoint-md: 48em;
+  --breakpoint-lg: 64em;
+
+  /* Contenedores (spec §6.5) */
+  --container-sm: 40rem;
+  --container-md: 48rem;
+  --container-lg: 64rem;
+  --container-xl: 75rem;
+  --container-2xl: 80rem;
+}

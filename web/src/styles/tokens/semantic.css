@@ -1,0 +1,54 @@
+/*
+ * Capa 2 — Semánticos: la intención, no el color.
+ * Siempre referencian primitivos, nunca hex (spec §5.1).
+ */
+:root {
+  /* Texto */
+  --color-text-primary: var(--color-ink-navy);
+  --color-text-secondary: var(--color-brand-gray);
+  --color-text-muted: var(--color-cool-gray);
+  --color-text-link: var(--color-info-fg); /* */
+  --color-text-inverse: var(--color-brand-white);
+  --color-text-error: var(--color-error-fg);
+  --color-text-success: var(--color-success-fg);
+  --color-text-warning: var(--color-warning-fg);
+  --color-text-info: var(--color-info-fg);
+
+  /* Superficies */
+  --color-surface-page: var(--color-brand-white);
+  --color-surface-subtle: var(--color-brand-surface);
+  --color-surface-inverse: var(--color-ink-navy);
+  --color-surface-error: var(--color-error-bg);
+  --color-surface-success: var(--color-success-bg);
+  --color-surface-warning: var(--color-warning-bg);
+  --color-surface-info: var(--color-info-bg);
+
+  /* Acciones */
+  --color-action-primary: var(--color-brand);
+  --color-action-accent: var(--color-brand-accent);
+  --color-action-primary-hover: var(--color-brand-dark);
+  --color-action-primary-pressed: var(--color-brand-accent);
+  --color-surface-subtle-hover: var(--color-brand-surface-dark);
+  --color-surface-subtle-pressed: var(--color-brand-surface-darker);
+
+  /* Capas de interacción sobre fondos neutros (Ghost Button). Grises fríos: */
+  --color-overlay-hover: color-mix(in srgb, var(--color-ink-navy) 20%, transparent);
+  --color-overlay-pressed: color-mix(in srgb, var(--color-ink-navy) 30%, transparent);
+
+  /* Disabled: el elemento atenuado se mezcla al 40 % con transparente (spec §8.3) */
+  --disabled-mix: 40%;
+
+  /* Bordes */
+  --color-border-focus: var(--color-brand-accent); /* */
+  --color-border-error: var(--color-error-fg);
+  /* Borde sutil de tarjetas y superposiciones: Ink Navy al 20 % */
+  --color-border-subtle: color-mix(in srgb, var(--color-ink-navy) 20%, transparent);
+  /* Los bordes sutiles (Ink Navy 20 %) son de 2px en todo el sistema (revisión de diseño 2026-11-22) */
+  --border-subtle-width: 2px;
+  /* Fondo tras Modal y Drawer (no aparece en Figma) */
+  --color-backdrop: color-mix(in srgb, var(--color-ink-navy) 40%, transparent);
+
+  /* Foco global */
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+}

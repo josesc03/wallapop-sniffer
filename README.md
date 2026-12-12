@@ -22,6 +22,8 @@ flowchart LR
 | **Apache NiFi** | Reads `config.json`, polls the item page every minute, extracts the JSON embedded in the page (`__NEXT_DATA__`) and publishes a normalized message to Kafka. |
 | **Apache Kafka** | Event bus. Topics: `wallapop_prices` (prices) and `wallapop_alerts` (alerts). |
 | **PyFlink** | Keeps the last seen price per item in keyed state and emits an alert when `price <= target` **and** the price dropped since the previous reading. |
+| **api** (FastAPI + MongoDB) | Users, magic-link sign-in and alerts. Checks that an item exists before saving an alert, and exposes `/internal` endpoints for NiFi. |
+| **web** (React + Vite + Tailwind) | Sign-in, alert dashboard and privacy policy, built with the reusable components of the author's design system. |
 | **email-alerts** | Small Python consumer that reads alerts and sends them by Gmail. Without credentials it only prints them. |
 
 The Flink image is built from [flink.Dockerfile](flink.Dockerfile), which adds the Kafka connector JARs and PyFlink.
@@ -71,7 +73,18 @@ The Flink image is built from [flink.Dockerfile](flink.Dockerfile), which adds t
 
    The Flink UI is at <http://localhost:8081>.
 
+6. Open the web app at <http://localhost:8080>. Sign-in emails are captured by Mailpit at <http://localhost:8025> (no real email is sent in development).
+
 Stop everything with `docker compose down`.
+
+### Web and API
+
+- Sign-in uses single-use magic links (no passwords). The session is a signed, HTTP-only cookie.
+- Creating an alert first checks the item on Wallapop from the server (only `wallapop.com` item URLs are accepted) and reports if it does not exist or has no price.
+- `POST /internal/alerts/{id}/removed` (token protected, not exposed by nginx) closes an alert and emails the user when an item disappears.
+- Account deletion removes the user and all their alerts; every alert email is meant to carry an unsubscribe link.
+- API tests: `docker run --rm -v "$PWD/api:/srv" -w /srv python:3.12-slim sh -c "pip install -q -r requirements-dev.txt && pytest -q"`.
+- To send real emails, set the `SMTP_*` and `MAIL_FROM` variables in `.env` (see `.env.example`).
 
 ### Email alerts
 
@@ -108,10 +121,10 @@ Alert (Flink to `wallapop_alerts`):
 
 ## Known limitations and roadmap
 
-- NiFi only processes the first item of `config.json` (`$.products[0]`). Supporting several items needs a SplitJson processor.
+- NiFi and the email-alerts service are not yet connected to the web app: NiFi still reads `config.json` (first item only) and alerts go to one fixed recipient. Next step: NiFi reads `/internal/alerts/active`, includes the recipient and unsubscribe link in each message, and calls `/internal/alerts/{id}/removed` on a 404.
 - The last price per item lives in Flink keyed state (`ValueState`) with checkpoints every 10 s, but the state backend is the default in-memory one and there is no savepoint on restart, so state is lost if the cluster is recreated. Next step: RocksDB backend with a persistent checkpoint directory.
 - The NiFi flow must be imported by hand (step 4).
-- Planned: a Spring Boot service that consumes `wallapop_prices`, stores the price history in PostgreSQL and exposes a REST API, with Testcontainers tests and a GitHub Actions pipeline.
+- Not yet verified against a live Wallapop item page (the parsing is covered by tests with sample HTML).
 
 ## License
 

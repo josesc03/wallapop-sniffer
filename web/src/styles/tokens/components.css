@@ -1,0 +1,194 @@
+/*
+ * Capa 3 — Tokens de componente: solo cuando un componente necesita un valor propio.
+ * Referencian semánticos. Se añaden a medida que se implementa cada componente.
+ */
+:root {
+  /* Button — valores de Figma 5:88 / 5:93 / 5:98 */
+  --button-border-width: 1.5px;
+
+  /* Primary: Brand White sobre Brand, contraste aceptado */
+  --button-primary-bg: var(--color-action-primary);
+  --button-primary-bg-hover: var(--color-action-primary-hover);
+  --button-primary-bg-pressed: var(--color-action-primary-pressed);
+  --button-primary-bg-disabled: color-mix(
+    in srgb,
+    var(--color-action-primary) var(--disabled-mix),
+    transparent
+  );
+  --button-primary-fg: var(--color-text-inverse);
+
+  /* Secondary: Brand sobre Brand Surface, contraste aceptado */
+  --button-secondary-bg: var(--color-surface-subtle);
+  --button-secondary-bg-hover: var(--color-surface-subtle-hover);
+  --button-secondary-bg-pressed: var(--color-surface-subtle-pressed);
+  --button-secondary-fg: var(--color-action-primary);
+  --button-secondary-fg-disabled: color-mix(
+    in srgb,
+    var(--color-action-primary) var(--disabled-mix),
+    transparent
+  );
+
+  /* Botones de marca de terceros: texto blanco sobre el color de la marca */
+  --button-brand-fg: var(--color-white);
+  --button-github-bg: var(--color-github);
+  --button-github-bg-hover: var(--color-github-hover);
+  --button-github-bg-pressed: var(--color-github-pressed);
+  --button-linkedin-bg: var(--color-linkedin);
+  --button-linkedin-bg-hover: var(--color-linkedin-hover);
+  --button-linkedin-bg-pressed: var(--color-linkedin-pressed);
+
+  /* Ghost (Button) */
+  --button-ghost-bg-hover: var(--color-overlay-hover);
+  --button-ghost-bg-pressed: var(--color-overlay-pressed);
+  --button-ghost-fg: var(--color-text-primary);
+  --button-ghost-fg-disabled: color-mix(
+    in srgb,
+    var(--color-text-primary) var(--disabled-mix),
+    transparent
+  );
+
+  /* Link — Figma 5:166. Color Info en lugar del Cool Accent de Figma */
+  --link-fg: var(--color-text-link);
+  --link-fg-disabled: color-mix(in srgb, var(--color-text-link) var(--disabled-mix), transparent);
+  --link-underline-thickness: 1px;
+
+  /* Badge — Figma 5:792. Primary: Brand White sobre Brand, contraste aceptado */
+  --badge-primary-bg: var(--color-action-primary);
+  --badge-primary-fg: var(--color-text-inverse);
+  --badge-secondary-bg: var(--color-surface-subtle);
+  --badge-secondary-fg: var(--color-text-secondary);
+
+  /*
+   * Campos de formulario — Figma 5:249, 5:272, 5:320, 5:369, 5:398, 5:424.
+   * La variante "Focus" de Figma es Hover (spec §8.1): borde de 1px → 2px.
+   */
+  --field-bg: var(--color-surface-subtle);
+  --field-fg: var(--color-text-primary);
+  --field-placeholder: var(--color-text-secondary);
+  --field-border: var(--color-action-primary);
+  --field-border-width: 1px;
+  --field-border-width-hover: 2px;
+  --field-label-fg: var(--color-text-primary);
+  --field-hint-fg: var(--color-text-secondary);
+  --field-error-bg: var(--color-surface-error);
+  --field-error-fg: var(--color-text-error);
+  --field-error-border: var(--color-border-error);
+  --field-border-disabled: color-mix(
+    in srgb,
+    var(--color-action-primary) var(--disabled-mix),
+    transparent
+  );
+  --field-fg-disabled: color-mix(
+    in srgb,
+    var(--color-text-secondary) var(--disabled-mix),
+    transparent
+  );
+  --field-label-fg-disabled: color-mix(
+    in srgb,
+    var(--color-text-primary) var(--disabled-mix),
+    transparent
+  );
+
+  /* Selección (Checkbox marcado, Radio seleccionado, Switch encendido) */
+  --control-selected: var(--color-action-primary);
+  --control-selected-disabled: var(--field-border-disabled);
+  --checkbox-icon-fg: var(--color-white); /* Figma usa blanco puro en el check */
+  --switch-thumb-on: var(--color-surface-page);
+
+  /* Menú de Select (31:313) */
+  --select-menu-border-width: 2px;
+  --select-item-bg-hover: color-mix(in srgb, var(--color-action-primary) 20%, transparent);
+  --select-item-bg-pressed: color-mix(in srgb, var(--color-action-primary) 30%, transparent);
+  --select-scrollbar-thumb: var(--color-white);
+  --select-scrollbar-track: var(--color-action-primary);
+  --select-scrollbar-width: 0.75rem;
+
+  /*
+   * Iconos del Checkbox (check 12 × 9px, guion 11 × 2px). Son data URIs: no pueden leer
+   * variables CSS, así que el blanco (--color-white) va escrito dentro del SVG.
+   */
+  --checkbox-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10' fill='none'%3E%3Cpath d='M1 5.2 4.4 8.6 11 1.4' stroke='white' stroke-opacity='1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --checkbox-check-disabled: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10' fill='none'%3E%3Cpath d='M1 5.2 4.4 8.6 11 1.4' stroke='white' stroke-opacity='.4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --checkbox-dash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 2' fill='none'%3E%3Cpath d='M.9 1h10.2' stroke='white' stroke-opacity='1' stroke-width='1.75' stroke-linecap='round'/%3E%3C/svg%3E");
+  --checkbox-dash-disabled: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 2' fill='none'%3E%3Cpath d='M.9 1h10.2' stroke='white' stroke-opacity='.4' stroke-width='1.75' stroke-linecap='round'/%3E%3C/svg%3E");
+
+  /* Alert (5:591) y Toast (5:596): colores de estado. Toast con colores semánticos */
+  --feedback-error-fg: var(--color-text-error);
+  --feedback-error-bg: var(--color-surface-error);
+  --feedback-success-fg: var(--color-text-success);
+  --feedback-success-bg: var(--color-surface-success);
+  --feedback-warning-fg: var(--color-text-warning);
+  --feedback-warning-bg: var(--color-surface-warning);
+  --feedback-info-fg: var(--color-text-info);
+  --feedback-info-bg: var(--color-surface-info);
+  --alert-border-width: 1px;
+  --toast-border-width: 2px;
+  --toast-width: 31.25rem; /* 500px */
+
+  /* Tooltip (5:601): una esquina sin redondear apunta al disparador */
+  --tooltip-bg: var(--color-surface-subtle);
+  --tooltip-fg: var(--color-text-secondary);
+  --tooltip-border: var(--color-text-secondary);
+  --tooltip-max-width: 17.5rem;
+
+  /* Progress Bar (5:607) y Circular Progress (32:379) */
+  --progress-track: var(--color-surface-subtle);
+  --progress-fill: var(--color-action-primary);
+  --progress-label-fg: var(--color-text-primary);
+  --progress-bar-height: 0.5rem;
+  --progress-circle-stroke: 5px;
+
+  /* Project Card (5:877): Hover = borde Brand + sombra lg; Pressed = fondo Brand Surface */
+  --card-bg: var(--color-surface-page);
+  /* Capa de "En desarrollo" sobre la portada: negro al 75 % con texto blanco */
+  --card-status-bg: rgb(0 0 0 / 0.75);
+  --card-status-fg: var(--color-white);
+  --card-bg-pressed: var(--color-surface-subtle);
+  --card-border: var(--color-border-subtle);
+  --card-border-hover: var(--color-action-primary);
+
+  /* Superposiciones: Popover (17:295), Dropdown (17:291), Modal (12:196), Drawer (14:274) */
+  --overlay-bg: var(--color-surface-page);
+  --overlay-border: var(--color-border-subtle);
+  --overlay-fg: var(--color-text-primary);
+  /* Texto secundario: Brand Gray en lugar del Cool Gray de Figma, que no llega a 4.5:1 */
+  --overlay-fg-secondary: var(--color-text-secondary);
+  --overlay-backdrop: var(--color-backdrop);
+  --menu-item-bg-hover: var(--color-overlay-hover);
+  --menu-item-danger-fg: var(--color-text-error);
+  --menu-item-danger-bg-hover: color-mix(in srgb, var(--color-error-fg) 20%, transparent);
+  --menu-item-fg-disabled: color-mix(
+    in srgb,
+    var(--color-text-primary) var(--disabled-mix),
+    transparent
+  );
+  --menu-item-danger-fg-disabled: color-mix(
+    in srgb,
+    var(--color-error-fg) var(--disabled-mix),
+    transparent
+  );
+  --modal-width: 30rem; /* 480px */
+  --drawer-width: 25rem; /* 400px */
+
+  /* Logo: isotipo Brand; el logotipo usa currentColor */
+  --logo-mark: var(--color-action-primary);
+
+  /* Navbar (6:1007): 90px, Scrolled 62px. Mobile (6:1038): 64px; menú (6:1181) con filas de 60px */
+  --navbar-bg: var(--color-surface-page);
+  --navbar-fg: var(--color-text-primary);
+  --navbar-divider: var(--color-text-primary);
+  --navbar-border: var(--color-border-subtle);
+  --navbar-height: 5.625rem;
+  --navbar-height-scrolled: 3.875rem;
+  --navbar-height-mobile: 4rem;
+
+  /* Footer (6:1068 / 6:1140): Ink Navy con texto Brand White */
+  --footer-bg: var(--color-surface-inverse);
+  --footer-fg: var(--color-text-inverse);
+  --footer-divider: var(--color-text-inverse);
+  /*
+   * Copyright: Figma usa Cool Gray (≈3.7:1 sobre Ink Navy, no llega a AA). Brand Gray sería peor
+   * sobre fondo oscuro, así que se usa Brand White al 70 % (≈7:1).
+   */
+  --footer-fg-muted: color-mix(in srgb, var(--color-text-inverse) 70%, transparent);
+}

@@ -1,0 +1,109 @@
+/* Fuentes autoalojadas (sin peticiones a Google Fonts). Inter con eje óptico, como Inter 18pt en Figma */
+@import '@fontsource-variable/space-grotesk';
+@import '@fontsource-variable/inter/opsz.css';
+
+@import 'tailwindcss';
+
+/* Tokens: primitivos → semánticos → componente, y su mapeo a Tailwind (spec §5) */
+@import './tokens/primitives.css';
+@import './tokens/semantic.css';
+@import './tokens/components.css';
+@import './tokens/theme.css';
+
+@layer base {
+  html {
+    background-color: var(--color-surface-page);
+    color: var(--color-text-primary);
+    font-family: var(--font-body);
+    /* Figma usa "Inter 18pt": el corte de tamaño óptico 18 de Inter. Space Grotesk ignora el eje. */
+    font-variation-settings: 'opsz' 18;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Desplazamiento suave a las secciones, solo si el usuario no pide menos movimiento */
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  /* Los títulos usan Space Grotesk por defecto, aunque no lleven font-display */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
+  }
+
+  /* Foco global: Brand Accent, 2px, offset 2px */
+  :focus-visible {
+    outline: var(--focus-ring-width) solid var(--color-border-focus);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/*
+ * Aparición al hacer scroll: el contenedor lleva data-reveal y pasa a data-visible="true" cuando
+ * entra en pantalla (useReveal); sus .reveal-item suben y se desvanecen con un pequeño escalonado.
+ * Solo se oculta si el usuario no pide menos movimiento.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal] .reveal-item {
+    opacity: 0;
+    transform: translateY(1.5rem);
+    transition:
+      opacity 600ms ease-out,
+      transform 600ms ease-out;
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+  [data-reveal][data-visible='true'] .reveal-item {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/*
+ * Barra de scroll del menú de Select (Figma 31:313): pista Brand de 12px y pulgar blanco
+ * redondeado de 8px. Radix la oculta por defecto (display: none), de ahí los !important.
+ * Chrome, Edge y Safari usan los pseudo-elementos; Firefox, scrollbar-color.
+ */
+@utility select-scrollbar {
+  /* Radix pone scrollbar-width: none; con cualquier valor distinto de auto Chrome ignora los
+     pseudo-elementos ::-webkit-scrollbar */
+  scrollbar-width: auto !important;
+
+  &::-webkit-scrollbar {
+    display: block !important;
+    width: var(--select-scrollbar-width);
+  }
+  &::-webkit-scrollbar-track {
+    background-color: var(--select-scrollbar-track);
+  }
+  &::-webkit-scrollbar-thumb {
+    min-height: 1.5rem;
+    border: 2px solid var(--select-scrollbar-track);
+    border-radius: var(--radius-full);
+    background-color: var(--select-scrollbar-thumb);
+  }
+  &::-webkit-scrollbar-button {
+    display: none;
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin !important;
+    scrollbar-color: var(--select-scrollbar-thumb) var(--select-scrollbar-track);
+  }
+}

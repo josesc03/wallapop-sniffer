@@ -125,3 +125,45 @@ services:
       EMAIL_RECIPIENT: ${EMAIL_RECIPIENT:-}
       EMAIL_SENDER: ${EMAIL_SENDER:-}
       EMAIL_APP_PASSWORD: ${EMAIL_APP_PASSWORD:-}
+
+  # ── Web y API para usuarios ───────────────────────────────────────
+
+  mongo:
+    image: mongo:7
+    volumes:
+      - mongo-data:/data/db
+
+  # Servidor de correo de pruebas: captura los emails en http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports:
+      - "8025:8025"
+
+  api:
+    build:
+      context: ./api
+    depends_on:
+      - mongo
+    environment:
+      SNIFFER_MONGO_URL: mongodb://mongo:27017
+      SNIFFER_SECRET_KEY: ${SNIFFER_SECRET_KEY:?Copy .env.example to .env first}
+      SNIFFER_INTERNAL_TOKEN: ${SNIFFER_INTERNAL_TOKEN:?Copy .env.example to .env first}
+      SNIFFER_PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
+      SNIFFER_COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      SNIFFER_SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SNIFFER_SMTP_PORT: ${SMTP_PORT:-1025}
+      SNIFFER_SMTP_USER: ${SMTP_USER:-}
+      SNIFFER_SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SNIFFER_SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+      SNIFFER_MAIL_FROM: ${MAIL_FROM:-Wallapop Sniffer <noreply@sniffer.local>}
+
+  web:
+    build:
+      context: ./web
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
+
+volumes:
+  mongo-data:
