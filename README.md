@@ -13,7 +13,7 @@ Real-time price monitoring for [Wallapop](https://wallapop.com), in the spirit o
 ## What this project demonstrates
 
 - **Event-driven design:** NiFi ingests, Kafka decouples, Flink decides, and a consumer notifies. Each stage can fail or scale on its own.
-- **Stateful stream processing:** Flink keyed state (the last price per alert) with checkpoints, so an alert fires on a *drop* and not on every reading.
+- **Stateful stream processing:** Flink keyed state (the last price per alert) with RocksDB checkpoints and ZooKeeper high availability, so an alert fires on a *drop* and not on every reading, and the state survives restarts.
 - **A real API around it:** FastAPI + MongoDB with magic-link sign-in (no passwords), signed HTTP-only cookies, rate limiting, SSRF protection on user-supplied URLs, and shared-token internal endpoints.
 - **Reproducible infrastructure:** one `docker compose up`. Even the NiFi flow is created from code through its REST API, so there is no manual setup.
 - **Tested and checked:** 31 API tests, a typed and linted React app, and an end-to-end run with real email delivery.
@@ -43,7 +43,7 @@ flowchart LR
 | **api** (FastAPI + MongoDB) | Magic-link sign-in, alerts, item check on creation, `/internal` endpoints for NiFi. |
 | **Apache NiFi** | Every minute reads the active alerts from the API, fetches each item page, extracts the JSON embedded in it (`__NEXT_DATA__`) and publishes a price message to Kafka. On a 404 it tells the API the item is gone. The flow is created automatically by [nifi/setup_flow.py](nifi/setup_flow.py). |
 | **Apache Kafka** | Event bus. Topics: `wallapop_prices` and `wallapop_alerts`. |
-| **PyFlink** | Keeps the last price per alert in keyed state (`ValueState`, checkpoints every 10 s) and emits an alert when `price <= target` **and** the price dropped since the previous reading. Malformed messages are discarded with a warning. |
+| **PyFlink** | Keeps the last price per alert in keyed state (`ValueState`, RocksDB backend, checkpoints every 10 s) and emits an alert when `price <= target` **and** the price dropped since the previous reading. Malformed messages are discarded with a warning. The state survives restarts (see below). |
 | **email-alerts** | Kafka consumer that emails each alert to the user who created it, in their language, with an unsubscribe link. |
 
 The Flink image is built from [flink.Dockerfile](flink.Dockerfile), which adds the Kafka connector JARs and PyFlink.
@@ -81,7 +81,7 @@ docker compose exec kafka kafka-console-consumer --bootstrap-server kafka:29092 
 docker compose logs -f email-alerts
 ```
 
-Stop everything with `docker compose down` (add `-v` to also delete the database).
+Stop everything with `docker compose down`. Data is kept in volumes (MongoDB, Kafka, ZooKeeper and the Flink state), so the next `docker compose up` resumes where it left off. Add `-v` to delete all of it.
 
 ### Real emails
 
@@ -93,6 +93,7 @@ Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_STARTTLS`, `SMTP_USER`, `SMTP_PASSWORD` and 
 - **Creating an alert** first checks the item on Wallapop from the server. Only `https://wallapop.com/item/...` URLs are accepted (redirects are re-validated), and it reports if the item does not exist or has no price. Requests are rate limited per IP.
 - **Alerts are processed per alert**, not per item, so two users with different targets for the same item are independent.
 - **Removed items:** when NiFi gets a 404/410 it calls `POST /internal/alerts/{id}/removed`. The alert leaves the queue and the user gets an email.
+- **State persistence:** Flink checkpoints go to a volume (`flink-data`) and ZooKeeper remembers where the latest one is. If the cluster is recreated, the JobManager recovers the same job from its last checkpoint, so the last known price of every alert is not lost. Verified by storing a price, recreating all containers and checking that a later lower price still produced an alert with the old price as `last_price`.
 - **Privacy:** the user can delete an alert, use the unsubscribe link in any email, or delete the account (all data). The `/internal` endpoints need a shared token and are not exposed by nginx.
 
 ## Message formats
@@ -140,7 +141,7 @@ Web: `cd web && npm ci && npm run typecheck && npm run lint && npm run build`.
 
 - The full pipeline was verified against a simulated Wallapop (price drops and 404s, with real email delivery through Resend), and the item check and NiFi scraping were verified once against a live Wallapop item (December 2026). Wallapop may change its page layout or block automated requests at any time.
 - An item that is sold but still online (no price in the page) produces a malformed message that Flink discards; the alert stays open.
-- Flink state uses the default in-memory backend with no savepoint on restart, so it is lost if the cluster is recreated. Next step: RocksDB with a persistent checkpoint directory.
+- Flink runs a single JobManager. State persistence uses ZooKeeper-based high availability with checkpoints on a local volume, which is enough to survive restarts and recreating the containers, but not the loss of the host. Production would use shared storage (S3/HDFS) and standby JobManagers.
 - The API rate limiter is in memory (single instance).
 - The privacy policy is a practical template, not legal advice. Have it reviewed before opening the service to the public.
 

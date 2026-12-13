@@ -8,3 +8,6 @@ RUN wget -P /opt/flink/lib \
 
 RUN apt-get update && apt-get install -y python3-pip && \
     pip3 install apache-flink==1.18.0
+
+# Directorio del estado persistente (checkpoints de RocksDB); se monta como volumen
+RUN mkdir -p /flink-data && chown flink:flink /flink-data

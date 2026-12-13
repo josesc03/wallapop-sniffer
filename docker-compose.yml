@@ -9,6 +9,10 @@ services:
       ZOOKEEPER_TICK_TIME: 2000
     ports:
       - "2181:2181"
+    volumes:
+      # Flink guarda en ZooKeeper dónde está el último checkpoint (modo HA)
+      - zookeeper-data:/var/lib/zookeeper/data
+      - zookeeper-log:/var/lib/zookeeper/log
 
   kafka:
     image: confluentinc/cp-kafka:7.5.0
@@ -24,6 +28,8 @@ services:
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_INTERNAL:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT_INTERNAL
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    volumes:
+      - kafka-data:/var/lib/kafka/data
     healthcheck:
       test: ["CMD-SHELL", "kafka-topics --bootstrap-server kafka:29092 --list"]
       interval: 10s
@@ -54,8 +60,19 @@ services:
       - |
         FLINK_PROPERTIES=
         jobmanager.rpc.address: flink-jobmanager
+        state.backend: rocksdb
+        state.backend.incremental: true
+        state.checkpoints.dir: file:///flink-data/checkpoints
+        state.checkpoints.num-retained: 3
+        execution.checkpointing.externalized-checkpoint-retention: RETAIN_ON_CANCELLATION
+        high-availability.type: zookeeper
+        high-availability.zookeeper.quorum: zookeeper:2181
+        high-availability.storageDir: file:///flink-data/ha
+    depends_on:
+      - zookeeper
     volumes:
       - ./flink-job:/opt/flink/job
+      - flink-data:/flink-data
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8081/overview > /dev/null"]
       interval: 10s
@@ -74,8 +91,17 @@ services:
         FLINK_PROPERTIES=
         jobmanager.rpc.address: flink-jobmanager
         taskmanager.numberOfTaskSlots: 4
+        state.backend: rocksdb
+        state.backend.incremental: true
+        state.checkpoints.dir: file:///flink-data/checkpoints
+        state.checkpoints.num-retained: 3
+        execution.checkpointing.externalized-checkpoint-retention: RETAIN_ON_CANCELLATION
+        high-availability.type: zookeeper
+        high-availability.zookeeper.quorum: zookeeper:2181
+        high-availability.storageDir: file:///flink-data/ha
     volumes:
       - ./flink-job:/opt/flink/job
+      - flink-data:/flink-data
 
   # Envía el job de PyFlink al cluster y termina
   flink-job-submit:
@@ -92,10 +118,21 @@ services:
       KAFKA_BROKER: kafka:29092
     volumes:
       - ./flink-job:/opt/flink/job
+      - flink-data:/flink-data
     entrypoint: ["/bin/bash", "-c"]
     command:
-      # La imagen solo trae python3, por eso hay que indicarlo al cliente y al worker
-      - flink run -m flink-jobmanager:8081 -d -pyclientexec python3 -pyexec python3 -py /opt/flink/job/sniffer_job.py
+      - |
+        # Con alta disponibilidad, si el cluster se recrea, el JobManager recupera solo el job
+        # desde su último checkpoint. Se espera unos segundos y solo se envía si no existe ya.
+        for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+          if wget -qO- http://flink-jobmanager:8081/jobs/overview | grep -qE '"state":"(RUNNING|RESTARTING|CREATED|INITIALIZING)"'; then
+            echo "Job already present (recovered from its checkpoint); nothing to submit"
+            exit 0
+          fi
+          sleep 2
+        done
+        # La imagen solo trae python3, por eso hay que indicarlo al cliente y al worker
+        flink run -m flink-jobmanager:8081 -d -pyclientexec python3 -pyexec python3 -py /opt/flink/job/sniffer_job.py
 
   nifi:
     image: apache/nifi:1.24.0
@@ -183,3 +220,7 @@ services:
 
 volumes:
   mongo-data:
+  flink-data:
+  zookeeper-data:
+  zookeeper-log:
+  kafka-data:
