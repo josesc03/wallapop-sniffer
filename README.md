@@ -1,8 +1,22 @@
 # Wallapop Sniffer
 
-Real-time price monitoring for [Wallapop](https://wallapop.com). Users sign in on a small web app, add the Wallapop items they want to watch with a target price, and get an email when the price drops to that target (or when the item disappears). Everything is processed by a streaming pipeline: NiFi, Kafka and Flink.
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
+Real-time price monitoring for [Wallapop](https://wallapop.com), in the spirit of CamelCamelCamel. Users sign in on a small web app, add the Wallapop items they want to watch with a target price, and get an email when the price drops to that target (or when the item disappears). Everything is processed by a streaming pipeline: NiFi, Kafka and Flink.
+
+| Sign in (no password) | Alert dashboard |
+|---|---|
+| ![Sign-in page](docs/screenshots/login.jpg) | ![Alert dashboard](docs/screenshots/dashboard.jpg) |
 
 > **Educational project.** Scraping Wallapop may go against its Terms of Service. This repository exists to demonstrate a streaming architecture (NiFi + Kafka + Flink). Use it at your own risk, with a low request rate and only on your own machine. Do not use it to scrape at scale or to resell data. It is not affiliated with Wallapop.
+
+## What this project demonstrates
+
+- **Event-driven design:** NiFi ingests, Kafka decouples, Flink decides, and a consumer notifies. Each stage can fail or scale on its own.
+- **Stateful stream processing:** Flink keyed state (the last price per alert) with checkpoints, so an alert fires on a *drop* and not on every reading.
+- **A real API around it:** FastAPI + MongoDB with magic-link sign-in (no passwords), signed HTTP-only cookies, rate limiting, SSRF protection on user-supplied URLs, and shared-token internal endpoints.
+- **Reproducible infrastructure:** one `docker compose up`. Even the NiFi flow is created from code through its REST API, so there is no manual setup.
+- **Tested and checked:** 31 API tests, a typed and linted React app, and an end-to-end run with real email delivery.
 
 ## Architecture
 
@@ -113,6 +127,7 @@ Web: `cd web && npm ci && npm run typecheck && npm run lint && npm run build`.
 ├── api/                   # FastAPI service (app/ and tests/)
 ├── web/                   # React web app (src/components come from the author's design system)
 ├── nifi/                  # Script that creates the NiFi flow through its REST API
+├── docs/screenshots/      # Images used in this README
 ├── flink-job/
 │   └── sniffer_job.py     # PyFlink job (price drop detection)
 ├── flink.Dockerfile       # Flink image with Kafka connector JARs and PyFlink
@@ -123,7 +138,7 @@ Web: `cd web && npm ci && npm run typecheck && npm run lint && npm run build`.
 
 ## Known limitations and roadmap
 
-- The full pipeline was verified against a simulated Wallapop (price drops and 404s), and the item check and NiFi scraping were verified once against a live Wallapop item (December 2026). Wallapop may change its page layout or block automated requests at any time.
+- The full pipeline was verified against a simulated Wallapop (price drops and 404s, with real email delivery through Resend), and the item check and NiFi scraping were verified once against a live Wallapop item (December 2026). Wallapop may change its page layout or block automated requests at any time.
 - An item that is sold but still online (no price in the page) produces a malformed message that Flink discards; the alert stays open.
 - Flink state uses the default in-memory backend with no savepoint on restart, so it is lost if the cluster is recreated. Next step: RocksDB with a persistent checkpoint directory.
 - The API rate limiter is in memory (single instance).
