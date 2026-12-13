@@ -71,7 +71,7 @@ Stop everything with `docker compose down` (add `-v` to also delete the database
 
 ### Real emails
 
-Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_STARTTLS`, `SMTP_USER`, `SMTP_PASSWORD` and `MAIL_FROM` in `.env`. For Gmail use `smtp.gmail.com`, port `587`, STARTTLS `true` and an **App Password** (Google Account > Security > App passwords), never your normal password. `.env` is git-ignored: never commit it. Also set `PUBLIC_BASE_URL` to the public address of the web app (it is used in email links) and `COOKIE_SECURE=true` when serving over HTTPS.
+Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_STARTTLS`, `SMTP_USER`, `SMTP_PASSWORD` and `MAIL_FROM` in `.env`. For Gmail use `smtp.gmail.com`, port `587`, STARTTLS `true` and an **App Password** (Google Account > Security > App passwords), never your normal password. For a verified domain, [Resend](https://resend.com) works too: host `smtp.resend.com`, port `587`, STARTTLS `true`, user `resend`, and an API key as the password. `.env` is git-ignored: never commit it. Also set `PUBLIC_BASE_URL` to the public address of the web app (it is used in email links) and `COOKIE_SECURE=true` when serving over HTTPS.
 
 ## How it works
 
