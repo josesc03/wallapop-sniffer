@@ -131,4 +131,4 @@ Web: `cd web && npm ci && npm run typecheck && npm run lint && npm run build`.
 
 ## License
 
-No license has been chosen yet.
+Released under the [MIT License](LICENSE). This is an educational project and is not affiliated with Wallapop; check their terms of service before running it against their site.
