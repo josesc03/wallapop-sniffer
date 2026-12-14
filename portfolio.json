@@ -1,0 +1,10 @@
+{
+  "title": "Wallapop Sniffer",
+  "category": { "es": "Big Data", "en": "Big Data" },
+  "description": {
+    "es": "Monitor de precios de Wallapop en tiempo real: avisa por email cuando un artículo baja al precio que quieres. Pipeline de streaming con NiFi, Kafka y Flink, API en FastAPI con MongoDB, web en React y todo arrancado con Docker Compose.",
+    "en": "Real-time Wallapop price tracker: it emails you when an item drops to your target price. Streaming pipeline with NiFi, Kafka and Flink, a FastAPI + MongoDB API, a React web app, all started with Docker Compose."
+  },
+  "tags": ["NiFi", "Kafka", "Flink", "FastAPI", "MongoDB", "React", "Docker"],
+  "order": 1
+}
