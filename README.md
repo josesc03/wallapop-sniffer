@@ -8,7 +8,7 @@ Real-time price monitoring for [Wallapop](https://wallapop.com), in the spirit o
 |---|---|
 | ![Sign-in page](docs/screenshots/login.jpg) | ![Alert dashboard](docs/screenshots/dashboard.jpg) |
 
-> **Educational project.** Scraping Wallapop may go against its Terms of Service. This repository exists to demonstrate a streaming architecture (NiFi + Kafka + Flink). Use it at your own risk, with a low request rate and only on your own machine. Do not use it to scrape at scale or to resell data. It is not affiliated with Wallapop.
+> **Independent project, not affiliated with Wallapop.** Reading Wallapop pages automatically may go against its Terms of Service. Keep the request rate low (one request per watched item per minute by default), and do not use this software to scrape at scale or to resell data. Use it at your own risk.
 
 ## What this project demonstrates
 
@@ -147,4 +147,4 @@ Web: `cd web && npm ci && npm run typecheck && npm run lint && npm run build`.
 
 ## License
 
-Released under the [MIT License](LICENSE). This is an educational project and is not affiliated with Wallapop; check their terms of service before running it against their site.
+Released under the [MIT License](LICENSE). This project is not affiliated with Wallapop; check their terms of service before running it against their site.

@@ -4,7 +4,7 @@ export type Lang = 'en' | 'es';
 
 const en = {
   'layout.home': 'Wallapop Sniffer home',
-  'layout.footer': 'Educational project, not affiliated with Wallapop.',
+  'layout.footer': 'Independent project, not affiliated with Wallapop.',
   'layout.privacy': 'Privacy policy',
   'layout.language': 'Language',
   'login.title': 'Know when the price drops',
@@ -75,7 +75,7 @@ const en = {
   'err.unavailable': 'Wallapop could not be reached. Try again later.',
   'privacy.title': 'Privacy policy',
   'privacy.intro':
-    'Wallapop Sniffer is an educational project. It is not affiliated with, endorsed by or connected to Wallapop. The service may stop working at any time and alerts are not guaranteed.',
+    'Wallapop Sniffer is an independent project. It is not affiliated with, endorsed by or connected to Wallapop. The service may stop working at any time and alerts are not guaranteed.',
   'privacy.storeTitle': 'What we store',
   'privacy.store':
     'Your email address, the items you ask us to watch (link, title, target price) and the last price we saw. Nothing else. We use a single session cookie to keep you signed in and no analytics or advertising cookies.',
@@ -96,7 +96,7 @@ export type MessageKey = keyof typeof en;
 
 const es: Record<MessageKey, string> = {
   'layout.home': 'Inicio de Wallapop Sniffer',
-  'layout.footer': 'Proyecto educativo, sin relación con Wallapop.',
+  'layout.footer': 'Proyecto independiente, sin relación con Wallapop.',
   'layout.privacy': 'Política de privacidad',
   'layout.language': 'Idioma',
   'login.title': 'Entérate cuando baje el precio',
@@ -167,7 +167,7 @@ const es: Record<MessageKey, string> = {
   'err.unavailable': 'No se pudo conectar con Wallapop. Inténtalo más tarde.',
   'privacy.title': 'Política de privacidad',
   'privacy.intro':
-    'Wallapop Sniffer es un proyecto educativo. No tiene relación, respaldo ni conexión con Wallapop. El servicio puede dejar de funcionar en cualquier momento y los avisos no están garantizados.',
+    'Wallapop Sniffer es un proyecto independiente. No tiene relación, respaldo ni conexión con Wallapop. El servicio puede dejar de funcionar en cualquier momento y los avisos no están garantizados.',
   'privacy.storeTitle': 'Qué guardamos',
   'privacy.store':
     'Tu dirección de email, los artículos que nos pides vigilar (enlace, título, precio objetivo) y el último precio que vimos. Nada más. Usamos una única cookie de sesión para mantenerte dentro y no usamos cookies de analítica ni de publicidad.',
