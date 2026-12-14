@@ -69,7 +69,7 @@ The Flink image is built from [flink.Dockerfile](flink.Dockerfile), which adds t
 
    This starts Zookeeper, Kafka (and creates the topics), the Flink cluster (and submits the job), MongoDB, the API, the web app, Mailpit, NiFi, and a one-shot `nifi-setup` container that creates and starts the NiFi flow. The first build downloads several GB of images.
 
-3. Open the web app at <http://localhost:8080>, sign in with your email, and add an alert. In development no real email is sent: sign-in links and alerts are captured by Mailpit at <http://localhost:8025>.
+3. Open the web app at <http://localhost:8080> (if that port is taken, set `WEB_PORT` and `PUBLIC_BASE_URL` in `.env`), sign in with your email, and add an alert. In development no real email is sent: sign-in links and alerts are captured by Mailpit at <http://localhost:8025>.
 
 Other useful URLs: Flink UI <http://localhost:8081>, NiFi <https://localhost:8443/nifi> (credentials from `.env`).
 
